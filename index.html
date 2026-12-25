@@ -411,7 +411,16 @@
     }).join('');
   }
 
-  window.deleteCustomer = function (id) { state.customers = state.customers.filter(c => c.id !== id); saveState(); renderCustomers(); renderStats(); };
+  window.deleteCustomer = function (id) {
+    const c = state.customers.find(x => x.id === id);
+    const label = c ? '«' + c.name + '»' : 'هذا الزبون';
+    if (!confirm('هل أنت متأكد من حذف ' + label + ' وجميع بياناته وقياساته؟')) return;
+    state.customers = state.customers.filter(x => x.id !== id);
+    saveState();
+    renderCustomers();
+    renderStats();
+    toast('تم حذف الزبون');
+  };
 
   window.openProfile = function (id) {
     const c = state.customers.find(x => x.id === id); if (!c) return;
