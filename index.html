@@ -95,6 +95,10 @@
   .contact-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
   .contact-link { display: block; text-align: center; text-decoration: none; padding: 14px; border-radius: 10px; font-weight: 700; color: #fff; }
   .call-link { background: var(--accent-2); }
+  button.contact-btn { background: #16a34a; color: #fff; border: none; }
+  .sec-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .sec-title { font-size: 13px; font-weight: 700; color: var(--accent); margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+  .sec-title.blue { color: #60a5fa; }
   .wa-link { background: #16a34a; }
   #toast {
     position: fixed; bottom: 18px; left: 18px; background: #065f46; color: #ecfdf5;
@@ -209,7 +213,7 @@
   <section id="backupTab" class="card hidden">
     <h3>النسخ الاحتياطي وتغيير الشيفرة</h3>
     <div class="row" style="margin-bottom:14px">
-      <div><label>شيفرة الدخول الجديدة</label><input type="text" id="newPin" class="num" placeholder="••••" inputmode="numeric"></div>
+      <div><label>شيفرة الدخول الجديدة</label><input type="text" id="newPin" class="num" placeholder="3344" inputmode="numeric"></div>
       <div style="display:flex;align-items:flex-end"><button type="button" class="primary" onclick="window.changePin()">تحديث الشيفرة</button></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
@@ -240,18 +244,37 @@
     <div class="modal-head"><h3 id="profileTitle">ملف الزبون والقياسات</h3><button type="button" onclick="window.closeModal('profileModal')">✕</button></div>
     <form id="profileForm">
       <input type="hidden" id="pId">
-      <div class="row">
-        <div><label>المدفوع (₺)</label><input type="number" step="0.01" id="pPaid" class="num"></div>
-        <div><label>إجمالي الدين (₺)</label><input type="number" step="0.01" id="pTotal" class="num"></div>
-        <div><label>الباقي (₺)</label><input type="text" id="pRem" class="num" readonly></div>
-        <div><label>عدد القطع</label><input type="text" id="pPieces" class="num"></div>
-        <div><label>القبة</label><input type="text" id="pCollar" class="num"></div>
-        <div><label>الكم</label><input type="text" id="pSleeve" class="num"></div>
-        <div><label>الطول</label><input type="text" id="pLength" class="num"></div>
-        <div><label>البدن</label><input type="text" id="pChest" class="num"></div>
-        <div><label>الكتف</label><input type="text" id="pShoulder" class="num"></div>
+
+      <div class="sec-box">
+        <div class="sec-title">👤 بيانات الزبون</div>
+        <div class="row">
+          <div><label>اسم الزبون</label><input type="text" id="pName" required></div>
+          <div><label>رقم الهاتف</label><input type="text" id="pPhone" class="num" placeholder="05xxxxxxxxx"></div>
+        </div>
       </div>
-      <div style="margin-top:10px"><label>ملاحظات</label><textarea id="pNotes"></textarea></div>
+
+      <div class="sec-box">
+        <div class="sec-title" style="color:#fbbf24">💰 الحساب والديون</div>
+        <div class="row">
+          <div><label>إجمالي الدين (₺)</label><input type="number" step="0.01" id="pTotal" class="num"></div>
+          <div><label>المدفوع (₺)</label><input type="number" step="0.01" id="pPaid" class="num"></div>
+          <div><label>الباقي (₺)</label><input type="text" id="pRem" class="num" readonly></div>
+        </div>
+      </div>
+
+      <div class="sec-box">
+        <div class="sec-title blue">📐 القياسات والتفصيل</div>
+        <div class="row">
+          <div><label>عدد القطع</label><input type="text" id="pPieces" class="num"></div>
+          <div><label>القبة</label><input type="text" id="pCollar" class="num"></div>
+          <div><label>الكم</label><input type="text" id="pSleeve" class="num"></div>
+          <div><label>الطول</label><input type="text" id="pLength" class="num"></div>
+          <div><label>البدن</label><input type="text" id="pChest" class="num"></div>
+          <div><label>الكتف</label><input type="text" id="pShoulder" class="num"></div>
+        </div>
+        <div style="margin-top:10px"><label>ملاحظات</label><textarea id="pNotes"></textarea></div>
+      </div>
+
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <button type="submit" class="primary">حفظ التعديلات</button>
         <button type="button" class="blue" id="btnCustomerPDF">تحميل PDF لهذا الزبون</button>
@@ -438,7 +461,7 @@
         <td>${badge}</td>
         <td style="display:flex;gap:5px;flex-wrap:wrap">
           <button type="button" onclick="window.openProfile('${c.id}')">ملف / قياسات</button>
-          <button type="button" onclick="window.openContact('${c.id}')">تواصل</button>
+          <button type="button" class="contact-btn" onclick="window.openContact('${c.id}')">تواصل</button>
           <button type="button" class="blue" onclick="window.exportCustomerPDF('${c.id}')">PDF</button>
           <button type="button" class="danger" onclick="window.deleteCustomer('${c.id}')">حذف</button>
         </td>
@@ -457,13 +480,23 @@
     toast('تم حذف الزبون');
   };
 
+  function updateProfileRem() {
+    const total = Number(toEnglishDigits(document.getElementById('pTotal').value)) || 0;
+    const paid = Number(toEnglishDigits(document.getElementById('pPaid').value)) || 0;
+    document.getElementById('pRem').value = fmtTL(Math.max(0, total - paid));
+  }
+  document.getElementById('pTotal').addEventListener('input', updateProfileRem);
+  document.getElementById('pPaid').addEventListener('input', updateProfileRem);
+
   window.openProfile = function (id) {
     const c = state.customers.find(x => x.id === id); if (!c) return;
     document.getElementById('pId').value = c.id;
     document.getElementById('profileTitle').textContent = 'ملف الزبون: ' + c.name;
+    document.getElementById('pName').value = c.name || '';
+    document.getElementById('pPhone').value = toEnglishDigits(c.phone || '');
     document.getElementById('pPaid').value = Number(c.paid) || 0;
     document.getElementById('pTotal').value = Number(c.total) || 0;
-    document.getElementById('pRem').value = fmtTL(Math.max(0, (c.total || 0) - (c.paid || 0)));
+    updateProfileRem();
     ['pPieces','pCollar','pSleeve','pLength','pChest','pShoulder'].forEach((k, i) => {
       const prop = ['pieces','collar','sleeve','length','chest','shoulder'][i];
       document.getElementById(k).value = toEnglishDigits(c[prop] || '');
@@ -476,6 +509,9 @@
   document.getElementById('profileForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const c = state.customers.find(x => x.id === document.getElementById('pId').value); if (!c) return;
+    const newName = document.getElementById('pName').value.trim();
+    if (newName) c.name = newName;
+    c.phone = toEnglishDigits(document.getElementById('pPhone').value).trim();
     c.paid = Number(toEnglishDigits(document.getElementById('pPaid').value)) || 0;
     c.total = Number(toEnglishDigits(document.getElementById('pTotal').value)) || 0;
     ['pPieces','pCollar','pSleeve','pLength','pChest','pShoulder'].forEach((k, i) => {
