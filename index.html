@@ -108,7 +108,7 @@
 <div id="lockScreen">
   <div class="lock-card">
     <h2>🔒 قفل النظام</h2>
-    <p>أدخل الشيفرة السرية للدخول (الافتراضية: <span class="num">3344</span>)</p>
+    <p>أدخل الشيفرة السرية للدخول</p>
     <input type="password" id="pinInput" class="pin-display" maxlength="8" readonly placeholder="••••">
     <div class="keypad" id="keypad">
       <button type="button" class="key" data-k="1">1</button>
@@ -208,7 +208,7 @@
   <section id="backupTab" class="card hidden">
     <h3>النسخ الاحتياطي وتغيير الشيفرة</h3>
     <div class="row" style="margin-bottom:14px">
-      <div><label>شيفرة الدخول الجديدة</label><input type="text" id="newPin" class="num" placeholder="3344" inputmode="numeric"></div>
+      <div><label>شيفرة الدخول الجديدة</label><input type="text" id="newPin" class="num" placeholder="••••" inputmode="numeric"></div>
       <div style="display:flex;align-items:flex-end"><button type="button" class="primary" onclick="window.changePin()">تحديث الشيفرة</button></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
