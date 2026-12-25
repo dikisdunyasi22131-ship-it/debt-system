@@ -171,7 +171,7 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>الزبون</th><th>الهاتف</th><th>الإجمالي</th><th>المدفوع</th><th>الباقي</th><th>الحالة</th><th>إجراءات</th></tr>
+          <tr><th>الزبون</th><th>الهاتف</th><th>الدين (إجمالي / مدفوع / باقي)</th><th>القياسات</th><th>التواصل</th><th>الحالة</th><th>إجراءات</th></tr>
         </thead>
         <tbody id="customersBody"></tbody>
       </table>
@@ -446,6 +446,32 @@
 
   document.getElementById('searchCustomer').addEventListener('input', renderCustomers);
 
+  function formatMeasureSummary(c) {
+    const parts = [];
+    if (c.pieces) parts.push('قطع:' + toEnglishDigits(c.pieces));
+    if (c.collar) parts.push('قبة:' + toEnglishDigits(c.collar));
+    if (c.sleeve) parts.push('كم:' + toEnglishDigits(c.sleeve));
+    if (c.length) parts.push('طول:' + toEnglishDigits(c.length));
+    if (c.chest) parts.push('بدن:' + toEnglishDigits(c.chest));
+    if (c.shoulder) parts.push('كتف:' + toEnglishDigits(c.shoulder));
+    return parts.length ? parts.join(' • ') : 'لا توجد قياسات';
+  }
+
+  window.editCustomerInfo = function (id) {
+    const c = state.customers.find(x => x.id === id); if (!c) return;
+    const newName = prompt('تعديل اسم الزبون:', c.name || '');
+    if (newName === null) return;
+    const trimmedName = newName.trim();
+    if (!trimmedName) return toast('الاسم لا يمكن أن يكون فارغاً');
+    const newPhone = prompt('تعديل رقم الهاتف:', toEnglishDigits(c.phone || ''));
+    if (newPhone === null) return;
+    c.name = trimmedName;
+    c.phone = toEnglishDigits(newPhone).trim();
+    saveState();
+    renderCustomers();
+    toast('تم تحديث الاسم والهاتف');
+  };
+
   function renderCustomers() {
     const q = toEnglishDigits(document.getElementById('searchCustomer').value || '').trim().toLowerCase();
     const tbody = document.getElementById('customersBody');
@@ -454,14 +480,30 @@
     tbody.innerHTML = list.map(c => {
       const rem = Math.max(0, (Number(c.total) || 0) - (Number(c.paid) || 0));
       const badge = rem <= 0 ? '<span class="badge paid">مسدد</span>' : '<span class="badge open">متبقي</span>';
+      const mText = formatMeasureSummary(c);
       return `<tr>
-        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <strong>${escapeHtml(c.name)}</strong>
+            <button type="button" style="padding:3px 7px;font-size:11px" onclick="window.editCustomerInfo('${c.id}')" title="تعديل الاسم والرقم">✏️ تعديل</button>
+          </div>
+        </td>
         <td class="num">${escapeHtml(toEnglishDigits(c.phone || '-'))}</td>
-        <td class="num">${fmtTL(c.total)}</td><td class="num">${fmtTL(c.paid)}</td><td class="num"><strong>${fmtTL(rem)}</strong></td>
+        <td class="num" style="line-height:1.5">
+          <div>كلي: ${fmtTL(c.total)}</div>
+          <div style="color:#6ee7b7">مدفوع: ${fmtTL(c.paid)}</div>
+          <div><strong>باقي: ${fmtTL(rem)}</strong></div>
+        </td>
+        <td style="max-width:210px;line-height:1.45">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${escapeHtml(mText)}</div>
+          <button type="button" style="padding:4px 8px;font-size:11px" onclick="window.openProfile('${c.id}')">📐 القياسات</button>
+        </td>
+        <td>
+          <button type="button" class="contact-btn" onclick="window.openContact('${c.id}')">تواصل</button>
+        </td>
         <td>${badge}</td>
         <td style="display:flex;gap:5px;flex-wrap:wrap">
-          <button type="button" onclick="window.openProfile('${c.id}')">ملف / قياسات</button>
-          <button type="button" class="contact-btn" onclick="window.openContact('${c.id}')">تواصل</button>
+          <button type="button" onclick="window.openProfile('${c.id}')">الدين والملف</button>
           <button type="button" class="blue" onclick="window.exportCustomerPDF('${c.id}')">PDF</button>
           <button type="button" class="danger" onclick="window.deleteCustomer('${c.id}')">حذف</button>
         </td>
