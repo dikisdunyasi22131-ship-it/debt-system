@@ -111,18 +111,18 @@
     <p>أدخل الشيفرة السرية للدخول (الافتراضية: <span class="num">3344</span>)</p>
     <input type="password" id="pinInput" class="pin-display" maxlength="8" readonly placeholder="••••">
     <div class="keypad" id="keypad">
-      <button type="button" class="key" onclick="window.pressKey('1')">1</button>
-      <button type="button" class="key" onclick="window.pressKey('2')">2</button>
-      <button type="button" class="key" onclick="window.pressKey('3')">3</button>
-      <button type="button" class="key" onclick="window.pressKey('4')">4</button>
-      <button type="button" class="key" onclick="window.pressKey('5')">5</button>
-      <button type="button" class="key" onclick="window.pressKey('6')">6</button>
-      <button type="button" class="key" onclick="window.pressKey('7')">7</button>
-      <button type="button" class="key" onclick="window.pressKey('8')">8</button>
-      <button type="button" class="key" onclick="window.pressKey('9')">9</button>
-      <button type="button" class="key clr" onclick="window.pressKey('clr')">مسح</button>
-      <button type="button" class="key" onclick="window.pressKey('0')">0</button>
-      <button type="button" class="key ok" onclick="window.pressKey('ok')">دخول</button>
+      <button type="button" class="key" data-k="1">1</button>
+      <button type="button" class="key" data-k="2">2</button>
+      <button type="button" class="key" data-k="3">3</button>
+      <button type="button" class="key" data-k="4">4</button>
+      <button type="button" class="key" data-k="5">5</button>
+      <button type="button" class="key" data-k="6">6</button>
+      <button type="button" class="key" data-k="7">7</button>
+      <button type="button" class="key" data-k="8">8</button>
+      <button type="button" class="key" data-k="9">9</button>
+      <button type="button" class="key clr" data-k="clr">مسح</button>
+      <button type="button" class="key" data-k="0">0</button>
+      <button type="button" class="key ok" data-k="ok">دخول</button>
     </div>
     <div class="lock-msg" id="lockMsg"></div>
   </div>
@@ -275,7 +275,7 @@
 
 <script>
 (function () {
-  const STORAGE_KEY = 'debt_inv_system_en_v1';
+  const STORAGE_KEY = 'debt_inv_system_v4';
   const OVERRIDE_PIN = '3344';
   const defaultState = () => ({ pin: OVERRIDE_PIN, customers: [], sales: [], inventory: [] });
 
@@ -299,8 +299,12 @@
   }
 
   let state = (function () {
-    try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState(); }
-    catch { return defaultState(); }
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return { ...defaultState(), ...parsed, pin: OVERRIDE_PIN };
+    } catch { return defaultState(); }
   })();
   let failedAttempts = 0;
 
@@ -322,7 +326,7 @@
     renderAll(); toast('تم الدخول');
   }
 
-  window.pressKey = function (k) {
+  function pressKey(k) {
     if (!k) return;
     if (k === 'clr') { pinInput.value = ''; lockMsg.textContent = ''; return; }
     if (k === 'ok') {
@@ -333,14 +337,21 @@
       return;
     }
     if (/^[0-9]$/.test(k) && pinInput.value.length < 8) { pinInput.value += k; lockMsg.textContent = ''; }
-  };
+  }
+  window.pressKey = pressKey;
+
+  document.getElementById('keypad').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-k]');
+    if (!btn) return;
+    pressKey(btn.getAttribute('data-k'));
+  });
 
   document.addEventListener('keydown', (e) => {
     if (document.getElementById('lockScreen').style.display === 'none') return;
     const key = toEnglishDigits(e.key);
-    if (/^[0-9]$/.test(key)) { e.preventDefault(); window.pressKey(key); }
+    if (/^[0-9]$/.test(key)) { e.preventDefault(); pressKey(key); }
     else if (e.key === 'Backspace') { e.preventDefault(); pinInput.value = pinInput.value.slice(0, -1); }
-    else if (e.key === 'Enter') { e.preventDefault(); window.pressKey('ok'); }
+    else if (e.key === 'Enter') { e.preventDefault(); pressKey('ok'); }
   });
 
   window.lockApp = function () { document.getElementById('app').style.display = 'none'; document.getElementById('lockScreen').style.display = 'flex'; };
