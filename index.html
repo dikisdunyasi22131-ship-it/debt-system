@@ -136,6 +136,7 @@
     </div>
     <div class="header-actions">
       <button type="button" class="primary" onclick="window.openModal('addCustomerModal')">+ إضافة زبون</button>
+      <button type="button" class="blue" onclick="window.openModal('bulkImportModal')">📋 استيراد قائمة</button>
       <button type="button" class="blue" onclick="window.exportPeriodPDF('day')">PDF يومي</button>
       <button type="button" class="blue" onclick="window.exportPeriodPDF('week')">PDF أسبوعي</button>
       <button type="button" class="blue" onclick="window.exportPeriodPDF('month')">PDF شهري</button>
@@ -267,6 +268,40 @@
     <div class="contact-opts">
       <a id="callLink" class="contact-link call-link" href="#">📞 اتصال عادي</a>
       <a id="waLink" class="contact-link wa-link" href="#" target="_blank" rel="noopener">💬 محادثة واتساب</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="bulkImportModal">
+  <div class="modal">
+    <div class="modal-head"><h3>📋 استيراد قائمة أسماء وديون</h3><button type="button" onclick="window.closeModal('bulkImportModal')">✕</button></div>
+    <p style="margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.6">
+      الصق القائمة (كل سطر زبون واحد). يدعم الصيغ التالية تلقائياً:<br>
+      <span class="num">أحمد محمد 1500</span> • <span class="num">علي - 250.50</span> • <span class="num">محمود: 800</span> • <span class="num">سامر 05321112233 1200</span>
+    </p>
+    <div class="row" style="margin-bottom:10px">
+      <div>
+        <label>وضع المبلغ المنسوخ</label>
+        <select id="bulkAmountMode">
+          <option value="total">إجمالي الدين (والمدفوع 0)</option>
+          <option value="paid">مدفوع مسبقاً (والإجمالي نفس القيمة)</option>
+        </select>
+      </div>
+      <div>
+        <label>إذا كان الاسم مكرراً</label>
+        <select id="bulkDupMode">
+          <option value="add">إضافة إلى دينه الحالي</option>
+          <option value="skip">تجاهل المكرر</option>
+          <option value="new">إنشاء سجل جديد</option>
+        </select>
+      </div>
+    </div>
+    <label>القائمة المنسوخة</label>
+    <textarea id="bulkText" style="min-height:170px;direction:rtl" placeholder="أحمد 500&#10;محمد حسن - 1200.50&#10;خالد: 350"></textarea>
+    <div id="bulkPreview" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start">
+      <button type="button" class="primary" onclick="window.importBulkCustomers()">إدراج وتنسيق القائمة</button>
+      <button type="button" onclick="window.previewBulkCustomers()">معاينة قبل الحفظ</button>
     </div>
   </div>
 </div>
@@ -542,6 +577,93 @@
       <tr><th>ملاحظات</th><td colspan="3">${escapeHtml(c.notes || '-')}</td></tr>
     </table>`);
   };
+
+  function parseBulkLines(rawText) {
+    const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const results = [];
+    for (const line of lines) {
+      let cleaned = toEnglishDigits(line).replace(/[₺TLtl]/g, ' ').trim();
+      let phone = '';
+      const phoneMatch = cleaned.match(/(?:\+?90|0)?\s*5\d{2}[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}/);
+      if (phoneMatch) {
+        phone = phoneMatch[0].replace(/\D/g, '');
+        cleaned = (cleaned.slice(0, phoneMatch.index) + ' ' + cleaned.slice(phoneMatch.index + phoneMatch[0].length)).trim();
+      }
+      let amount = 0;
+      let name = cleaned;
+      const numMatch = cleaned.match(/(?:[:\-–—|=\t]+|\s+)([0-9][0-9.,]*)$/);
+      if (numMatch) {
+        let numStr = numMatch[1].trim();
+        if (numStr.includes(',') && numStr.includes('.')) {
+          numStr = numStr.lastIndexOf('.') > numStr.lastIndexOf(',') ? numStr.replace(/,/g, '') : numStr.replace(/\./g, '').replace(',', '.');
+        } else if (numStr.includes(',')) {
+          const parts = numStr.split(',');
+          numStr = (parts[parts.length - 1].length <= 2) ? numStr.replace(',', '.') : numStr.replace(/,/g, '');
+        }
+        amount = Number(numStr);
+        if (!Number.isFinite(amount)) amount = 0;
+        name = cleaned.slice(0, numMatch.index).trim();
+      }
+      name = name.replace(/[:\-–—|=\t]+$/g, '').replace(/^[\-–—•*]+/g, '').trim();
+      if (!name) continue;
+      results.push({ name, phone, amount });
+    }
+    return results;
+  }
+
+  window.previewBulkCustomers = function () {
+    const items = parseBulkLines(document.getElementById('bulkText').value);
+    const el = document.getElementById('bulkPreview');
+    if (!items.length) { el.innerHTML = 'لم يتم التعرف على أي أسطر صالحة.'; return; }
+    const sum = items.reduce((a, b) => a + b.amount, 0);
+    el.innerHTML = 'تم التعرف على <strong>' + items.length + '</strong> زبون — المجموع: <span class="num"><strong>' + fmtTL(sum) + '</strong></span><br>' +
+      items.slice(0, 8).map(x => '• ' + escapeHtml(x.name) + ' : <span class="num">' + fmtTL(x.amount) + '</span>').join('<br>') +
+      (items.length > 8 ? '<br>... و' + (items.length - 8) + ' آخرين' : '');
+  };
+
+  window.importBulkCustomers = function () {
+    const raw = document.getElementById('bulkText').value;
+    const items = parseBulkLines(raw);
+    if (!items.length) return toast('الصق قائمة صحيحة أولاً');
+    const amountMode = document.getElementById('bulkAmountMode').value;
+    const dupMode = document.getElementById('bulkDupMode').value;
+    let added = 0, merged = 0, skipped = 0;
+
+    items.forEach((item, idx) => {
+      const normName = item.name.toLowerCase().replace(/\s+/g, ' ');
+      const existing = dupMode !== 'new' ? state.customers.find(c => c.name.toLowerCase().replace(/\s+/g, ' ') === normName) : null;
+      if (existing) {
+        if (dupMode === 'skip') { skipped++; return; }
+        if (amountMode === 'paid') {
+          existing.paid = (Number(existing.paid) || 0) + item.amount;
+          existing.total = Math.max(Number(existing.total) || 0, existing.paid);
+        } else {
+          existing.total = (Number(existing.total) || 0) + item.amount;
+        }
+        if (item.phone && !existing.phone) existing.phone = item.phone;
+        merged++;
+      } else {
+        state.customers.push({
+          id: 'c_' + Date.now() + '_' + idx,
+          name: item.name,
+          phone: item.phone || '',
+          total: item.amount,
+          paid: amountMode === 'paid' ? item.amount : 0,
+          pieces: '', collar: '', sleeve: '', length: '', chest: '', shoulder: '', notes: ''
+        });
+        added++;
+      }
+    });
+
+    saveState();
+    renderCustomers();
+    renderStats();
+    document.getElementById('bulkText').value = '';
+    document.getElementById('bulkPreview').innerHTML = '';
+    window.closeModal('bulkImportModal');
+    toast('تم الإدراج: ' + added + ' جديد، ' + merged + ' مدمج، ' + skipped + ' متجاهل');
+  };
+
 })();
 </script>
 </body>
