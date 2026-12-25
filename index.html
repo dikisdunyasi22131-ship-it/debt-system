@@ -239,45 +239,46 @@
   </div>
 </div>
 
-<div class="modal-bg" id="profileModal">
+<div class="modal-bg" id="debtModal">
   <div class="modal">
-    <div class="modal-head"><h3 id="profileTitle">ملف الزبون والقياسات</h3><button type="button" onclick="window.closeModal('profileModal')">✕</button></div>
-    <form id="profileForm">
-      <input type="hidden" id="pId">
-
-      <div class="sec-box">
-        <div class="sec-title">👤 بيانات الزبون</div>
-        <div class="row">
-          <div><label>اسم الزبون</label><input type="text" id="pName" required></div>
-          <div><label>رقم الهاتف</label><input type="text" id="pPhone" class="num" placeholder="05xxxxxxxxx"></div>
-        </div>
-      </div>
-
+    <div class="modal-head"><h3 id="debtTitle">حساب وديون الزبون</h3><button type="button" onclick="window.closeModal('debtModal')">✕</button></div>
+    <form id="debtForm">
+      <input type="hidden" id="dId">
       <div class="sec-box">
         <div class="sec-title" style="color:#fbbf24">💰 الحساب والديون</div>
         <div class="row">
-          <div><label>إجمالي الدين (₺)</label><input type="number" step="0.01" id="pTotal" class="num"></div>
-          <div><label>المدفوع (₺)</label><input type="number" step="0.01" id="pPaid" class="num"></div>
-          <div><label>الباقي (₺)</label><input type="text" id="pRem" class="num" readonly></div>
+          <div><label>إجمالي الدين (₺)</label><input type="number" step="0.01" id="dTotal" class="num"></div>
+          <div><label>المدفوع (₺)</label><input type="number" step="0.01" id="dPaid" class="num"></div>
+          <div><label>الباقي (₺)</label><input type="text" id="dRem" class="num" readonly></div>
         </div>
       </div>
-
-      <div class="sec-box">
-        <div class="sec-title blue">📐 القياسات والتفصيل</div>
-        <div class="row">
-          <div><label>عدد القطع</label><input type="text" id="pPieces" class="num"></div>
-          <div><label>القبة</label><input type="text" id="pCollar" class="num"></div>
-          <div><label>الكم</label><input type="text" id="pSleeve" class="num"></div>
-          <div><label>الطول</label><input type="text" id="pLength" class="num"></div>
-          <div><label>البدن</label><input type="text" id="pChest" class="num"></div>
-          <div><label>الكتف</label><input type="text" id="pShoulder" class="num"></div>
-        </div>
-        <div style="margin-top:10px"><label>ملاحظات</label><textarea id="pNotes"></textarea></div>
-      </div>
-
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <button type="submit" class="primary">حفظ التعديلات</button>
-        <button type="button" class="blue" id="btnCustomerPDF">تحميل PDF لهذا الزبون</button>
+        <button type="submit" class="primary">حفظ الدين</button>
+        <button type="button" class="blue" id="btnDebtPDF">تحميل PDF</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-bg" id="measureModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="measureTitle">قياسات الزبون</h3><button type="button" onclick="window.closeModal('measureModal')">✕</button></div>
+    <form id="measureForm">
+      <input type="hidden" id="mId">
+      <div class="sec-box">
+        <div class="sec-title blue">📐 القياسات والتفصيل فقط</div>
+        <div class="row">
+          <div><label>عدد القطع</label><input type="text" id="mPieces" class="num"></div>
+          <div><label>القبة</label><input type="text" id="mCollar" class="num"></div>
+          <div><label>الكم</label><input type="text" id="mSleeve" class="num"></div>
+          <div><label>الطول</label><input type="text" id="mLength" class="num"></div>
+          <div><label>البدن</label><input type="text" id="mChest" class="num"></div>
+          <div><label>الكتف</label><input type="text" id="mShoulder" class="num"></div>
+        </div>
+        <div style="margin-top:10px"><label>ملاحظات</label><textarea id="mNotes"></textarea></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button type="submit" class="primary">حفظ القياسات</button>
       </div>
     </form>
   </div>
@@ -496,14 +497,14 @@
         </td>
         <td style="max-width:210px;line-height:1.45">
           <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${escapeHtml(mText)}</div>
-          <button type="button" style="padding:4px 8px;font-size:11px" onclick="window.openProfile('${c.id}')">📐 القياسات</button>
+          <button type="button" style="padding:4px 8px;font-size:11px" onclick="window.openMeasureModal('${c.id}')">📐 القياسات</button>
         </td>
         <td>
           <button type="button" class="contact-btn" onclick="window.openContact('${c.id}')">تواصل</button>
         </td>
         <td>${badge}</td>
         <td style="display:flex;gap:5px;flex-wrap:wrap">
-          <button type="button" onclick="window.openProfile('${c.id}')">الدين والملف</button>
+          <button type="button" onclick="window.openDebtModal('${c.id}')">💰 الدين</button>
           <button type="button" class="blue" onclick="window.exportCustomerPDF('${c.id}')">PDF</button>
           <button type="button" class="danger" onclick="window.deleteCustomer('${c.id}')">حذف</button>
         </td>
@@ -522,45 +523,53 @@
     toast('تم حذف الزبون');
   };
 
-  function updateProfileRem() {
-    const total = Number(toEnglishDigits(document.getElementById('pTotal').value)) || 0;
-    const paid = Number(toEnglishDigits(document.getElementById('pPaid').value)) || 0;
-    document.getElementById('pRem').value = fmtTL(Math.max(0, total - paid));
+  function updateDebtRem() {
+    const total = Number(toEnglishDigits(document.getElementById('dTotal').value)) || 0;
+    const paid = Number(toEnglishDigits(document.getElementById('dPaid').value)) || 0;
+    document.getElementById('dRem').value = fmtTL(Math.max(0, total - paid));
   }
-  document.getElementById('pTotal').addEventListener('input', updateProfileRem);
-  document.getElementById('pPaid').addEventListener('input', updateProfileRem);
+  document.getElementById('dTotal').addEventListener('input', updateDebtRem);
+  document.getElementById('dPaid').addEventListener('input', updateDebtRem);
 
-  window.openProfile = function (id) {
+  window.openDebtModal = function (id) {
     const c = state.customers.find(x => x.id === id); if (!c) return;
-    document.getElementById('pId').value = c.id;
-    document.getElementById('profileTitle').textContent = 'ملف الزبون: ' + c.name;
-    document.getElementById('pName').value = c.name || '';
-    document.getElementById('pPhone').value = toEnglishDigits(c.phone || '');
-    document.getElementById('pPaid').value = Number(c.paid) || 0;
-    document.getElementById('pTotal').value = Number(c.total) || 0;
-    updateProfileRem();
-    ['pPieces','pCollar','pSleeve','pLength','pChest','pShoulder'].forEach((k, i) => {
+    document.getElementById('dId').value = c.id;
+    document.getElementById('debtTitle').textContent = '💰 ديون الزبون: ' + c.name;
+    document.getElementById('dTotal').value = Number(c.total) || 0;
+    document.getElementById('dPaid').value = Number(c.paid) || 0;
+    updateDebtRem();
+    document.getElementById('btnDebtPDF').onclick = () => window.exportCustomerPDF(c.id);
+    window.openModal('debtModal');
+  };
+
+  document.getElementById('debtForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const c = state.customers.find(x => x.id === document.getElementById('dId').value); if (!c) return;
+    c.total = Number(toEnglishDigits(document.getElementById('dTotal').value)) || 0;
+    c.paid = Number(toEnglishDigits(document.getElementById('dPaid').value)) || 0;
+    saveState(); window.closeModal('debtModal'); renderCustomers(); renderStats(); toast('تم حفظ الدين');
+  });
+
+  window.openMeasureModal = function (id) {
+    const c = state.customers.find(x => x.id === id); if (!c) return;
+    document.getElementById('mId').value = c.id;
+    document.getElementById('measureTitle').textContent = '📐 قياسات الزبون: ' + c.name;
+    ['mPieces','mCollar','mSleeve','mLength','mChest','mShoulder'].forEach((k, i) => {
       const prop = ['pieces','collar','sleeve','length','chest','shoulder'][i];
       document.getElementById(k).value = toEnglishDigits(c[prop] || '');
     });
-    document.getElementById('pNotes').value = c.notes || '';
-    document.getElementById('btnCustomerPDF').onclick = () => window.exportCustomerPDF(c.id);
-    window.openModal('profileModal');
+    document.getElementById('mNotes').value = c.notes || '';
+    window.openModal('measureModal');
   };
 
-  document.getElementById('profileForm').addEventListener('submit', (e) => {
+  document.getElementById('measureForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const c = state.customers.find(x => x.id === document.getElementById('pId').value); if (!c) return;
-    const newName = document.getElementById('pName').value.trim();
-    if (newName) c.name = newName;
-    c.phone = toEnglishDigits(document.getElementById('pPhone').value).trim();
-    c.paid = Number(toEnglishDigits(document.getElementById('pPaid').value)) || 0;
-    c.total = Number(toEnglishDigits(document.getElementById('pTotal').value)) || 0;
-    ['pPieces','pCollar','pSleeve','pLength','pChest','pShoulder'].forEach((k, i) => {
+    const c = state.customers.find(x => x.id === document.getElementById('mId').value); if (!c) return;
+    ['mPieces','mCollar','mSleeve','mLength','mChest','mShoulder'].forEach((k, i) => {
       c[['pieces','collar','sleeve','length','chest','shoulder'][i]] = toEnglishDigits(document.getElementById(k).value).trim();
     });
-    c.notes = document.getElementById('pNotes').value.trim();
-    saveState(); window.closeModal('profileModal'); renderCustomers(); renderStats(); toast('تم حفظ ملف الزبون والقياسات');
+    c.notes = document.getElementById('mNotes').value.trim();
+    saveState(); window.closeModal('measureModal'); renderCustomers(); toast('تم حفظ القياسات');
   });
 
   window.openContact = function (id) {
